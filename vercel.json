@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "functions": {
+    "whatsapp-backend/api/index.js": {
+      "memory": 1024,
+      "maxDuration": 300,
+      "includeFiles": "whatsapp-backend/src/certificates/**"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/close-daily-operation",
+      "schedule": "10 5 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/whatsapp-backend/api/index.js"
+    },
+    {
+      "source": "/webhooks/(.*)",
+      "destination": "/whatsapp-backend/api/index.js"
+    }
+  ]
+}
