@@ -1,7 +1,7 @@
 {
   "version": 2,
   "functions": {
-    "whatsapp-backend/api/index.js": {
+    "api/index.js": {
       "memory": 1024,
       "maxDuration": 300,
       "includeFiles": "whatsapp-backend/src/certificates/**"
@@ -16,11 +16,11 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/whatsapp-backend/api/index.js"
+      "destination": "/api/index.js"
     },
     {
       "source": "/webhooks/(.*)",
-      "destination": "/whatsapp-backend/api/index.js"
+      "destination": "/api/index.js"
     }
   ]
 }
