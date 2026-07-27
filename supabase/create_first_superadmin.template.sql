@@ -7,8 +7,8 @@ insert into public.profiles (
   estado,
   supervisor_eligible
 ) values (
-  'eecb593e-25ce-4426-a8bb-c4128e73c894',
-  'rocky.med@capcol.com.co',
+  'c45f4b48-80bd-44e0-a7b1-73337b7cb61d',
+  'rocky.bel@capcol.com.co',
   'Administrador Principal',
   '1234567890',
   'superadmin',
