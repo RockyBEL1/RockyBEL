@@ -4112,20 +4112,28 @@ function getWhatsAppRecipient(message = {}) {
       ...phones.flatMap((phone) => [phone?.wa_id, phone?.phone])
     ];
   });
-  const candidates = [
+  const phoneCandidates = [
     message?.sender_contact?.wa_id,
-    ...contactPhones,
+    ...contactPhones
+  ];
+  const normalizedPhone = phoneCandidates.map((value) => normalizePhone(value)).find(Boolean);
+  if (normalizedPhone) return normalizedPhone;
+
+  const userIdCandidates = [
+    message?.sender_contact?.user_id,
+    contacts[0]?.user_id
+  ];
+  const bsuid = userIdCandidates.map((value) => normalizeBusinessScopedUserId(value)).find(Boolean);
+  if (bsuid) return bsuid;
+
+  const fallbackCandidates = [
     message?.from,
     message?.recipient_id,
     message?.from_user_id,
     message?.user_id,
-    message?.sender_contact?.user_id,
-    message?.customer?.id,
-    contacts[0]?.user_id
+    message?.customer?.id
   ];
-  const normalizedPhone = candidates.map((value) => normalizePhone(value)).find(Boolean);
-  if (normalizedPhone) return normalizedPhone;
-  return String(candidates.find((value) => String(value || '').trim()) || '').trim();
+  return String(fallbackCandidates.find((value) => String(value || '').trim()) || '').trim();
 }
 
 function extractMessageContact(payload) {
@@ -4388,12 +4396,18 @@ function normalizePhone(value) {
 }
 
 function getWhatsAppRecipientPayload(value) {
+  const bsuid = normalizeBusinessScopedUserId(value);
+  if (bsuid) return { recipient: bsuid };
+
   const normalizedPhone = normalizePhone(value);
   if (normalizedPhone) return { to: normalizedPhone };
 
-  const raw = String(value || '').trim();
-  if (/^[A-Z]{2}\.\d+$/i.test(raw)) return { recipient: raw };
   return null;
+}
+
+function normalizeBusinessScopedUserId(value) {
+  const raw = String(value || '').trim();
+  return /^[A-Z]{2}\.\d+$/i.test(raw) ? raw : '';
 }
 
 function normalizeDocument(value) {
