@@ -4103,19 +4103,29 @@ function parseInboundAction(message) {
 }
 
 function getWhatsAppRecipient(message = {}) {
-  return String(
-    message?.from ||
-    message?.from_user_id ||
-    message?.user_id ||
-    message?.recipient_id ||
-    message?.sender_contact?.wa_id ||
-    message?.sender_contact?.user_id ||
-    message?.customer?.id ||
-    message?.contacts?.[0]?.wa_id ||
-    message?.contacts?.[0]?.user_id ||
-    message?.contacts?.[0]?.phones?.[0]?.wa_id ||
-    ''
-  ).trim();
+  const contacts = Array.isArray(message?.contacts) ? message.contacts : [];
+  const contactPhones = contacts.flatMap((contact) => {
+    const phones = Array.isArray(contact?.phones) ? contact.phones : [];
+    return [
+      contact?.wa_id,
+      contact?.phone,
+      ...phones.flatMap((phone) => [phone?.wa_id, phone?.phone])
+    ];
+  });
+  const candidates = [
+    message?.sender_contact?.wa_id,
+    ...contactPhones,
+    message?.from,
+    message?.recipient_id,
+    message?.from_user_id,
+    message?.user_id,
+    message?.sender_contact?.user_id,
+    message?.customer?.id,
+    contacts[0]?.user_id
+  ];
+  const normalizedPhone = candidates.map((value) => normalizePhone(value)).find(Boolean);
+  if (normalizedPhone) return normalizedPhone;
+  return String(candidates.find((value) => String(value || '').trim()) || '').trim();
 }
 
 function extractMessageContact(payload) {
@@ -4335,11 +4345,8 @@ async function sendWhatsAppMessage(to, payload) {
   if (!config.whatsappAccessToken || !config.whatsappPhoneNumberId) {
     throw new Error('missing_whatsapp_credentials_or_recipient');
   }
-  const normalizedRecipientPhone = normalizePhone(to);
-  const recipientPayload = normalizedRecipientPhone
-    ? { to: normalizedRecipientPhone }
-    : { recipient: String(to || '').trim() };
-  if (!recipientPayload.to && !recipientPayload.recipient) {
+  const recipientPayload = getWhatsAppRecipientPayload(to);
+  if (!recipientPayload) {
     throw new Error('missing_whatsapp_recipient');
   }
 
@@ -4378,6 +4385,15 @@ function normalizePhone(value) {
   if (digits.length === 10) return `57${digits}`;
   if (digits.length > 10) return digits;
   return '';
+}
+
+function getWhatsAppRecipientPayload(value) {
+  const normalizedPhone = normalizePhone(value);
+  if (normalizedPhone) return { to: normalizedPhone };
+
+  const raw = String(value || '').trim();
+  if (/^[A-Z]{2}\.\d+$/i.test(raw)) return { recipient: raw };
+  return null;
 }
 
 function normalizeDocument(value) {
