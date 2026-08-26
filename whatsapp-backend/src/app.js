@@ -1492,7 +1492,8 @@ async function processIncomingMessage(message) {
   }
 }
 async function startIdentificationFlow(phone) {
-  const employeeByPhone = await findEmployeeByPhone(getSessionPhone({ id: phone, phone_number: phone }));
+  const isBsuidRecipient = Boolean(normalizeBusinessScopedUserId(phone));
+  const employeeByPhone = isBsuidRecipient ? null : await findEmployeeByPhone(getSessionPhone({ id: phone, phone_number: phone }));
   if (employeeByPhone) {
     await storeSession(phone, {
       phone_number: employeeByPhone.telefono || normalizePhone(phone) || null,
@@ -1505,7 +1506,7 @@ async function startIdentificationFlow(phone) {
     return;
   }
 
-  if (!normalizePhone(phone)) {
+  if (isBsuidRecipient || !normalizePhone(phone)) {
     await storeSession(phone, {
       session_state: SESSION.AWAITING_DOCUMENT,
       session_data: { identifiedBy: 'hidden_phone', awaitingContact: true }
