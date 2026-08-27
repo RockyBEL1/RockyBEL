@@ -1561,6 +1561,14 @@ async function handleSharedContact(phone, session, parsed) {
 
 async function handleDocumentInput(phone, session, value) {
   if (session?.session_data?.awaitingContact && !getSessionPhone(session) && !normalizePhone(phone)) {
+    const typedPhone = normalizePhone(value);
+    if (typedPhone) {
+      await handleSharedContact(phone, session, {
+        contactPhone: typedPhone,
+        contactOrigin: 'typed_phone'
+      });
+      return;
+    }
     await sendContactRequest(phone);
     return;
   }
@@ -2119,6 +2127,10 @@ async function handleQrLocationInput(phone, session, parsed) {
   const location = parsed.location || null;
   if (!location) {
     await sendText(phone, 'Por favor comparte tu ubicacion actual usando la opcion Ubicacion de WhatsApp para generar el QR.');
+    return;
+  }
+  if (parsed.forwarded) {
+    await sendText(phone, 'Recibimos una ubicacion reenviada. Para generar el QR debes compartir tu ubicacion actual directamente desde WhatsApp.');
     return;
   }
   if (isNamedLocation(location)) {
@@ -4097,6 +4109,7 @@ function parseInboundAction(message) {
     title: String(buttonReply?.title || listReply?.title || '').trim(),
     value: String(buttonReply?.title || listReply?.title || textValue || '').trim(),
     location: extractMessageLocation(message),
+    forwarded: isForwardedMessage(message),
     contactPhone: contact?.phone || null,
     contactWaId: contact?.waId || null,
     contactOrigin: contact?.origin || null
@@ -4164,6 +4177,11 @@ function extractMessageLocation(payload) {
     name: location.name || null,
     address: location.address || null
   };
+}
+
+function isForwardedMessage(payload) {
+  const context = payload?.context || {};
+  return context?.forwarded === true || context?.frequently_forwarded === true;
 }
 
 function extractMessageText(payload) {
